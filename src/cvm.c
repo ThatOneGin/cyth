@@ -123,22 +123,6 @@ int cythV_getglobal(cyth_State *C, String *name, Tvalue *res) {
   return (res->tt_ != CYTH_NONE);
 }
 
-/*
-** Custom pop, we assume that the current Call_info's func slot
-** is the stack base to avoid functions to access values
-** that are outside their frame (arguments are an exception)
-*/
-static Tvalue pop(cyth_State *C) {
-  stkrel base = C->ci->func.p + 1;
-  if (C->top.p == base) {
-    /* For now it is better to raise an error */
-    cythE_error(C, "Stack underflow");
-  } else {
-    return cythA_pop(C);
-  }
-  return NONE; /* avoid gcc's warning, but this is unreachable */
-}
-
 void cythV_dup(cyth_State *C) {
   stkrel base = C->ci->func.p + 1;
   if (C->top.p == base)
@@ -309,8 +293,8 @@ returning:
       } vmbreak;
       vmcase(OP_BINOP) {
         cyth_integer res = 0;
-        Tvalue r = pop(C);
-        Tvalue l = pop(C);
+        Tvalue r = cythA_pop(C);
+        Tvalue l = cythA_pop(C);
         if (dobinop(C, &res, getargz(i), l, r) < 0)
           cythE_error(C, "could not do binary operation");
         if (iscmpoperator(getargz(i))) cythA_push(C, b2obj(res));
@@ -337,13 +321,13 @@ returning:
       } vmbreak;
       vmcase(OP_JT) {
         int32_t az = cythC_imm2int(getargz(i));
-        Tvalue val = pop(C);
+        Tvalue val = cythA_pop(C);
         if (cythV_toboolean(val, NULL))
           dojmp(az);
       } vmbreak;
       vmcase(OP_JF) {
         int32_t az = cythC_imm2int(getargz(i));
-        Tvalue val = pop(C);
+        Tvalue val = cythA_pop(C);
         if (!cythV_toboolean(val, NULL))
           dojmp(az);
       } vmbreak;
@@ -360,7 +344,7 @@ returning:
           cythE_error(C, "setglb argument should be "
                          "a string, not a '%s' object",
                          cythA_type2str(k.tt_));
-        Tvalue v = pop(C);
+        Tvalue v = cythA_pop(C);
         cythV_setglobal(C, obj2s(&k), v);
       } vmbreak;
       vmcase(OP_GETGLB) {
