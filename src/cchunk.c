@@ -241,6 +241,8 @@ void cythL_load(cyth_State *C, Stream *input, char *name) {
   cyth_Function *f = cythF_newfunc(C);
   load_header(&L);
   load_function(&L, f); /* load the root (main) chunk */
+  if (cythI_getc(input) != EOS)
+    cythE_error(C, "trailing bytes after parsing bytecode file");
   cythA_push(C, f2obj(f));
   cythO_buffer_free(C, L.buf);
 }
